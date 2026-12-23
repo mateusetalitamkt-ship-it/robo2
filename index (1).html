@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KR Inteligência Comercial</title>
+<style>
+:root{--bg:#111;--card:#1c1c1c;--gold:#d4af37;--txt:#f5f0e6;--mut:#b8b0a0;--line:#3a3a3a;--ok:#3fae6a;--warn:#e0a030;--bad:#d9534f}
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--txt);margin:0;padding:16px}
+.wrap{max-width:980px;margin:0 auto}h1{color:var(--gold);font-size:26px;margin:8px 0 2px}h2{font-size:19px;margin:22px 0 10px}
+.sub{color:var(--mut);margin:0 0 16px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
+.gold{border-color:var(--gold)}input,select,textarea,button{width:100%;padding:13px;margin:6px 0;border-radius:10px;border:1px solid #444;background:#151515;color:var(--txt);font-size:16px}
+button{background:var(--gold);color:#111;font-weight:700;border:0;cursor:pointer}button.sec{background:#2a2a2a;color:var(--txt);border:1px solid #444}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.kpi{background:#151515;border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi b{font-size:24px;color:var(--gold);display:block}.kpi span{color:var(--mut);font-size:13px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:640px){.row{grid-template-columns:1fr}}
+.lead{border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;background:#151515}.lead b{font-size:17px}
+.meta{color:var(--mut);font-size:14px;line-height:1.55}.badge{display:inline-block;padding:3px 9px;border-radius:999px;background:#2a2a2a;color:var(--gold);font-size:12px;font-weight:700}
+a.wa{display:inline-block;margin-top:8px;color:#111;background:var(--ok);padding:10px 14px;border-radius:10px;font-weight:700;text-decoration:none}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{width:auto;padding:10px 16px}.tabs button.off{background:#2a2a2a;color:var(--txt)}
+#msg{white-space:pre-wrap;line-height:1.5}.warn{color:var(--warn)}.err{color:#ff8a86}.ok{color:#7dd79b}.hidden{display:none}
+label{font-size:13px;color:var(--mut)}small{color:var(--mut);line-height:1.5;display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>KR Inteligência Comercial</h1>
+<p class="sub">Krause Ribeiro Mídias · leads de anúncios, agenda, campanhas e caixa</p>
+<div id="setup" class="card gold hidden">
+<b>Falta colar a chave pública.</b>
+<p class="meta">No Supabase: <b>Project Settings → API Keys</b>. Copie a chave <b>anon / publishable</b> e cole neste arquivo no lugar de <code>COLE_A_CHAVE_PUBLICA_AQUI</code>, antes de subir no GitHub. Nunca cole a <b>service_role / secret</b>.</p>
+</div>
+
+<section id="loginBox" class="card gold">
+<h2>Entrar</h2>
+<input id="email" type="email" autocomplete="username" placeholder="E-mail">
+<input id="password" type="password" autocomplete="current-password" placeholder="Senha">
+<button id="loginBtn">Entrar</button>
+<p id="loginMsg" class="meta"></p>
+<small>Primeiro acesso: crie seu usuário no Supabase em Authentication → Users → Add user (marque Auto Confirm), rode o SQL do primeiro administrador e só então entre aqui. Cadastro público deve ficar desligado.</small>
+</section>
+
+<section id="app" class="hidden">
+<div class="card">
+<div class="row"><div><b id="who"></b><div class="meta" id="role"></div></div>
+<div><button class="sec" id="logoutBtn">Sair</button></div></div>
+<p id="msg" class="meta"></p>
+</div>
+
+<div class="grid" id="kpis"></div>
+<div id="alertBox"></div>
+
+<div class="tabs" style="margin-top:18px">
+<button data-tab="leads">Leads</button>
+<button data-tab="agenda" class="off">Agenda</button>
+<button data-tab="novo" class="off">Novo lead</button>
+<button data-tab="admin" class="off" id="adminTab">Campanhas e caixa</button>
+</div>
+
+<div id="tab-leads">
+<h2>Funil de leads</h2>
+<select id="filterStatus">
+<option value="">Todos os status</option><option value="novo">Novo</option>
+<option value="em_atendimento">Em atendimento</option><option value="proposta_enviada">Proposta enviada</option>
+<option value="fechado">Fechado</option><option value="perdido">Perdido</option>
+</select>
+<button class="sec" id="csvBtn">Exportar leads (CSV)</button>
+<div id="leadList"></div>
+</div>
+
+<div id="tab-agenda" class="hidden"><h2>Agenda por data do evento</h2><div id="agendaList"></div></div>
+
+<div id="tab-novo" class="hidden">
+<h2>Cadastrar lead de anúncio</h2>
+<div class="card">
+<input id="n_nome" placeholder="Nome *"><input id="n_telefone" placeholder="Telefone / WhatsApp *">
+<div class="row">
+<select id="n_tipo"><option value="aniversario_15">Aniversário 15 anos</option><option value="aniversario">Aniversário / festa</option>
+<option value="batizado">Batizado</option><option value="casamento_civil">Casamento civil</option>
+<option value="casamento_religioso">Casamento religioso (não fazem)</option><option value="ensaio">Ensaio</option><option value="outro">Outro</option></select>
+<input id="n_data" type="date">
+</div>
+<div class="row"><input id="n_cidade" placeholder="Cidade"><input id="n_local" placeholder="Local do evento"></div>
+<div class="row">
+<select id="n_servico"><option value="">Serviço</option><option>Fotos + Vídeo Mobile</option>
+<option>Fotos + Vídeo Mobile + Totem</option><option>Batizado</option><option>Casamento civil</option><option>Ensaio</option><option>Outro</option></select>
+<select id="n_origem"><option value="instagram">Instagram</option><option value="facebook">Facebook</option>
+<option value="whatsapp">WhatsApp</option><option value="indicacao">Indicação</option><option value="outro">Outro</option></select>
+</div>
+<input id="n_valor" type="number" min="0" step="0.01" placeholder="Valor da proposta (R$)">
+<textarea id="n_obs" placeholder="Observações"></textarea>
+<button id="addLeadBtn">Salvar lead</button>
+<small>Catálogo: festa Fotos + Vídeo Mobile R$ 979 · totem por mais R$ 789 · batizado, casamento civil e ensaio a partir de R$ 400. Fora do catálogo, não inventar preço.</small>
+</div>
+</div>
+
+<div id="tab-admin" class="hidden">
+<h2>Campanhas</h2><div class="card">
+<input id="c_nome" placeholder="Nome da campanha"><div class="row">
+<input id="c_inv" type="number" min="0" step="0.01" placeholder="Investimento (R$)">
+<select id="c_plat"><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="outro">Outro</option></select></div>
+<button id="addCampaignBtn">Salvar campanha</button><div id="campaignList"></div></div>
+<h2>Livro caixa</h2><div class="card">
+<div class="row"><select id="x_tipo"><option value="entrada">Entrada</option><option value="saida">Saída</option></select>
+<select id="x_status"><option value="previsto">Previsto</option><option value="realizado">Realizado</option></select></div>
+<input id="x_desc" placeholder="Descrição (ex.: entrada 30% festa 15 anos)">
+<div class="row"><input id="x_valor" type="number" min="0" step="0.01" placeholder="Valor (R$)"><input id="x_venc" type="date"></div>
+<input id="x_cat" placeholder="Categoria (ex.: fechamento, anúncio)">
+<button id="addCashBtn">Salvar lançamento</button><div id="cashList"></div></div>
+</div>
+</section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://yelkiyihqtplrihdddnj.supabase.co";
+// Cole aqui apenas a chave pública anon/publishable do Supabase. Nunca cole service_role/secret.
+const SUPABASE_ANON_KEY = "sb_publishable_1FH4NhjJUFNaGTo75roOmA_fUXgjf6z";
+
+const $ = id => document.getElementById(id);
+const money = v => (Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const statusLabel = {novo:'Novo',em_atendimento:'Em atendimento',proposta_enviada:'Proposta enviada',fechado:'Fechado',perdido:'Perdido'};
+const tipoLabel = {aniversario:'Festa',aniversario_15:'15 anos',batizado:'Batizado',casamento_civil:'Casamento civil',casamento_religioso:'Casamento religioso',ensaio:'Ensaio',outro:'Outro'};
+let db=null, profile=null, leads=[];
+
+if (SUPABASE_ANON_KEY.includes('COLE_A_CHAVE')) { $('setup').classList.remove('hidden'); }
+else { db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); init(); }
+
+async function init(){
+  const {data} = await db.auth.getSession();
+  if (data.session) showApp(data.session.user);
+}
+$('loginBtn').onclick = async () => {
+  if(!db){ $('loginMsg').textContent='Cole a chave pública no arquivo antes de subir.'; return; }
+  $('loginMsg').textContent='Entrando...';
+  const {data,error} = await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+  if(error){ $('loginMsg').innerHTML='<span class="err">'+error.message+'</span>'; return; }
+  showApp(data.user);
+};
+$('logoutBtn').onclick = async () => { await db.auth.signOut(); location.reload(); };
+
+async function showApp(user){
+  const {data,error} = await db.from('profiles').select('*').eq('id',user.id).single();
+  $('loginBox').classList.add('hidden'); $('app').classList.remove('hidden');
+  if(error || !data){
+    $('who').textContent=user.email; $('role').textContent='';
+    $('msg').innerHTML='<span class="warn">Login funcionou, mas falta seu perfil no KR. Rode o SQL do primeiro administrador no Supabase (SQL Editor) e recarregue esta página.</span>';
+    return;
+  }
+  profile=data; $('who').textContent=data.nome; $('role').textContent=data.email+' · '+(data.role==='admin'?'Administrador':'Atendente');
+  if(data.role!=='admin') $('adminTab').classList.add('hidden');
+  await loadLeads(); if(data.role==='admin'){ loadCampaigns(); loadCash(); }
+}
+
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.add('off')); b.classList.remove('off');
+  ['leads','agenda','novo','admin'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));
+});
+
+async function loadLeads(){
+  const {data,error}=await db.from('leads').select('*').order('created_at',{ascending:false});
+  if(error){ $('msg').innerHTML='<span class="err">'+error.message+'</span>'; return; }
+  leads=data||[]; renderKpis(); renderLeads(); renderAgenda();
+}
+function renderKpis(){
+  const fech=leads.filter(l=>l.status==='fechado'), prop=leads.filter(l=>['proposta_enviada','fechado'].includes(l.status));
+  const conv=leads.length?Math.round(fech.length/leads.length*100):0;
+  const receita=fech.reduce((s,l)=>s+(Number(l.valor_fechado||l.valor_proposta)||0),0);
+  $('kpis').innerHTML=[['Leads',leads.length],['Propostas',prop.length],['Fechados',fech.length],['Conversão',conv+'%'],['Receita fechada',money(receita)]]
+    .map(([k,v])=>'<div class="kpi"><b>'+v+'</b><span>'+k+'</span></div>').join('');
+  const byDate={}; fech.forEach(l=>{if(l.data_evento)byDate[l.data_evento]=(byDate[l.data_evento]||0)+1});
+  const clash=Object.entries(byDate).filter(([,n])=>n>1);
+  $('alertBox').innerHTML=clash.length?'<div class="card gold"><b class="warn">⚠️ Dois fechados no mesmo dia:</b> '+clash.map(([d,n])=>fmtDate(d)+' ('+n+')').join(', ')+'</div>':'';
+}
+function fmtDate(d){ if(!d)return 'sem data'; const [y,m,dd]=d.split('-'); return dd+'/'+m+'/'+y; }
+function waLink(tel){ const n=(tel||'').replace(/\D/g,''); return 'https://wa.me/'+(n.startsWith('55')?n:'55'+n); }
+function leadHtml(l){
+  return '<div class="lead"><b>'+esc(l.nome)+'</b> <span class="badge">'+statusLabel[l.status]+'</span>'+
+  '<div class="meta">'+tipoLabel[l.tipo_evento]+' · '+fmtDate(l.data_evento)+(l.cidade?' · '+esc(l.cidade):'')+
+  '<br>'+esc(l.telefone)+(l.servico?' · '+esc(l.servico):'')+(l.valor_proposta?' · '+money(l.valor_proposta):'')+
+  (l.observacoes?'<br>'+esc(l.observacoes):'')+'</div>'+
+  '<a class="wa" target="_blank" href="'+waLink(l.telefone)+'">WhatsApp</a>'+
+  '<label>Mudar status</label><select onchange="changeStatus(\''+l.id+'\',this.value)">'+
+  Object.entries(statusLabel).map(([v,t])=>'<option value="'+v+'"'+(v===l.status?' selected':'')+'>'+t+'</option>').join('')+'</select></div>';
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderLeads(){
+  const f=$('filterStatus').value, list=f?leads.filter(l=>l.status===f):leads;
+  $('leadList').innerHTML=list.length?list.map(leadHtml).join(''):'<p class="meta">Nenhum lead ainda. Cadastre o primeiro lead real de anúncio na aba Novo lead.</p>';
+}
+$('filterStatus').onchange=renderLeads;
+function renderAgenda(){
+  const list=[...leads].filter(l=>l.status!=='perdido').sort((a,b)=>(a.data_evento||'9999').localeCompare(b.data_evento||'9999'));
+  $('agendaList').innerHTML=list.length?list.map(leadHtml).join(''):'<p class="meta">Nenhum evento agendado ainda.</p>';
+}
+window.changeStatus=async(id,status)=>{
+  const {error}=await db.from('leads').update({status}).eq('id',id);
+  if(error){alert(error.message);return;}
+  await db.from('lead_events').insert({lead_id:id,tipo:'status',descricao:'Status alterado para '+statusLabel[status],created_by:profile.id});
+  loadLeads();
+};
+$('addLeadBtn').onclick=async()=>{
+  const nome=$('n_nome').value.trim(), telefone=$('n_telefone').value.trim();
+  if(!nome||!telefone){alert('Nome e telefone são obrigatórios.');return;}
+  const payload={nome,telefone,tipo_evento:$('n_tipo').value,data_evento:$('n_data').value||null,
+    cidade:$('n_cidade').value||null,local_evento:$('n_local').value||null,servico:$('n_servico').value||null,
+    origem:$('n_origem').value,valor_proposta:$('n_valor').value||null,observacoes:$('n_obs').value||null,responsavel_id:profile.id};
+  const {data,error}=await db.from('leads').insert(payload).select().single();
+  if(error){alert(error.message);return;}
+  await db.from('lead_events').insert({lead_id:data.id,tipo:'criado',descricao:'Lead cadastrado',created_by:profile.id});
+  $('msg').innerHTML='<span class="ok">Lead salvo.</span>'; await loadLeads();
+  document.querySelector('[data-tab="leads"]').click();
+};
+$('csvBtn').onclick=()=>{
+  const head='nome;telefone;tipo_evento;data_evento;cidade;servico;origem;status;valor_proposta\n';
+  const body=leads.map(l=>[l.nome,l.telefone,l.tipo_evento,l.data_evento||'',l.cidade||'',l.servico||'',l.origem,l.status,l.valor_proposta||''].join(';')).join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([head+body],{type:'text/csv'})); a.download='kr-leads.csv'; a.click();
+};
+async function loadCampaigns(){
+  const {data}=await db.from('campaigns').select('*').order('created_at',{ascending:false});
+  $('campaignList').innerHTML=(data||[]).map(c=>{
+    const cl=leads.filter(l=>l.campaign_id===c.id), fech=cl.filter(l=>l.status==='fechado');
+    const rec=fech.reduce((s,l)=>s+(Number(l.valor_fechado||l.valor_proposta)||0),0);
+    const roi=c.investimento>0?((rec-c.investimento)/c.investimento*100).toFixed(0)+'%':'—';
+    return '<div class="lead"><b>'+esc(c.nome)+'</b><div class="meta">Investimento '+money(c.investimento)+' · leads '+cl.length+' · fechados '+fech.length+' · receita '+money(rec)+' · ROI '+roi+'</div></div>';
+  }).join('')||'<p class="meta">Nenhuma campanha ainda.</p>';
+}
+$('addCampaignBtn').onclick=async()=>{
+  if(!$('c_nome').value.trim()){alert('Nome da campanha é obrigatório.');return;}
+  const {error}=await db.from('campaigns').insert({nome:$('c_nome').value.trim(),investimento:$('c_inv').value||0,plataforma:$('c_plat').value,created_by:profile.id});
+  if(error){alert(error.message);return;} loadCampaigns();
+};
+async function loadCash(){
+  const {data}=await db.from('cash_entries').select('*').order('vencimento',{ascending:true});
+  const rows=data||[];
+  const saldo=rows.filter(r=>r.status==='realizado').reduce((s,r)=>s+(r.tipo==='entrada'?1:-1)*Number(r.valor),0);
+  const receber=rows.filter(r=>r.status==='previsto'&&r.tipo==='entrada').reduce((s,r)=>s+Number(r.valor),0);
+  const pagar=rows.filter(r=>r.status==='previsto'&&r.tipo==='saida').reduce((s,r)=>s+Number(r.valor),0);
+  $('cashList').innerHTML='<p class="meta">Saldo realizado <b>'+money(saldo)+'</b> · a receber '+money(receber)+' · a pagar '+money(pagar)+'</p>'+
+    rows.map(r=>'<div class="lead"><b>'+esc(r.descricao)+'</b><div class="meta">'+r.tipo+' · '+r.status+' · '+money(r.valor)+(r.vencimento?' · '+fmtDate(r.vencimento):'')+'</div></div>').join('');
+}
+$('addCashBtn').onclick=async()=>{
+  if(!$('x_desc').value.trim()||!$('x_valor').value){alert('Descrição e valor são obrigatórios.');return;}
+  const {error}=await db.from('cash_entries').insert({tipo:$('x_tipo').value,status:$('x_status').value,
+    descricao:$('x_desc').value.trim(),categoria:$('x_cat').value||'geral',valor:$('x_valor').value,
+    vencimento:$('x_venc').value||null,created_by:profile.id});
+  if(error){alert(error.message);return;} loadCash();
+};
+</script>
+</body>
+</html>
